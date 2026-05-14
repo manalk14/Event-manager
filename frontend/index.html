@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>EventManager – College Event Portal</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<!-- ── Navbar ──────────────────────────────────────────────────── -->
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><i class="fa fa-calendar-star me-2"></i>EventManager</a>
+    <button class="navbar-toggler" data-bs-toggle="collapse" data-bs-target="#nav"><span class="navbar-toggler-icon"></span></button>
+    <div class="collapse navbar-collapse" id="nav">
+      <ul class="navbar-nav ms-auto align-items-lg-center gap-1">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link" href="events.html">Events</a></li>
+        <li class="nav-item"><a class="nav-link btn btn-outline-light px-3 ms-1" href="pages/student-login.html">Student Login</a></li>
+        <li class="nav-item"><a class="nav-link btn btn-light text-primary px-3 ms-1" href="pages/teacher-login.html">Teacher Login</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<!-- ── Hero ───────────────────────────────────────────────────── -->
+<section class="hero text-center">
+  <div class="container">
+    <h1 class="display-4 fw-bold mb-3">College Event Portal</h1>
+    <p class="lead mb-4 opacity-75">Register for events, track your applications, and view results — all in one place.</p>
+    <a href="events.html" class="btn btn-light btn-lg me-2 fw-semibold">Browse Events</a>
+    <a href="pages/student-login.html" class="btn btn-outline-light btn-lg">Student Login</a>
+  </div>
+</section>
+
+<!-- ── Feature cards ──────────────────────────────────────────── -->
+<section class="py-5">
+  <div class="container">
+    <h2 class="text-center fw-bold mb-4">How It Works</h2>
+    <div class="row g-4">
+      <div class="col-md-4">
+        <div class="card h-100 text-center p-4">
+          <div class="fs-1 text-primary mb-3"><i class="fa fa-user-plus"></i></div>
+          <h5 class="fw-bold">1. Register</h5>
+          <p class="text-muted small">Create your student account in seconds. Just username, name, phone and department.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 text-center p-4">
+          <div class="fs-1 text-success mb-3"><i class="fa fa-calendar-check"></i></div>
+          <h5 class="fw-bold">2. Apply for Events</h5>
+          <p class="text-muted small">Browse upcoming events and apply with your leader name and contact number.</p>
+        </div>
+      </div>
+      <div class="col-md-4">
+        <div class="card h-100 text-center p-4">
+          <div class="fs-1 text-warning mb-3"><i class="fa fa-trophy"></i></div>
+          <h5 class="fw-bold">3. View Results</h5>
+          <p class="text-muted small">Track your approval status and check published results from your dashboard.</p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Latest events preview ──────────────────────────────────── -->
+<section class="py-4 bg-white border-top border-bottom">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h3 class="fw-bold mb-0">Upcoming Events</h3>
+      <a href="events.html" class="btn btn-sm btn-outline-primary">See All</a>
+    </div>
+    <div id="home-events" class="row g-3">
+      <div class="col-12 text-center text-muted py-3"><i class="fa fa-spinner fa-spin me-2"></i>Loading events…</div>
+    </div>
+  </div>
+</section>
+
+<!-- ── Footer ─────────────────────────────────────────────────── -->
+<footer class="bg-dark text-white-50 text-center py-4 mt-5">
+  <small>&copy; 2025 EventManager – College Event Portal</small>
+</footer>
+
+<div id="toast-container"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+function toast(msg, type='info') {
+    const d = document.createElement('div');
+    d.className = `toast-msg toast-${type}`;
+    d.textContent = msg;
+    document.getElementById('toast-container').appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+}
+
+// Redirect to dashboard if already logged in
+const me = getUser();
+if (me) {
+    if (me.role === 'teacher') redirect('pages/teacher-dashboard.html');
+    else redirect('pages/student-dashboard.html');
+}
+
+// Load latest events
+api.getEvents().then(events => {
+    const box = document.getElementById('home-events');
+    const upcoming = events.filter(e => e.status === 'upcoming').slice(0, 3);
+    if (!upcoming.length) { box.innerHTML = '<div class="col-12 text-muted text-center">No upcoming events.</div>'; return; }
+    box.innerHTML = upcoming.map(e => `
+      <div class="col-md-4">
+        <div class="card event-card h-100">
+          <div class="card-body">
+            <span class="badge badge-upcoming rounded-pill mb-2">${e.status}</span>
+            <h5 class="card-title">${e.title}</h5>
+            <div class="meta">
+              <span><i class="fa fa-calendar me-1"></i>${e.date}</span>
+              <span><i class="fa fa-location-dot me-1"></i>${e.venue}</span>
+            </div>
+            <p class="text-muted small mt-2">${e.description.substring(0,100)}…</p>
+          </div>
+          <div class="card-footer bg-white border-0">
+            <a href="pages/student-login.html" class="btn btn-sm btn-primary w-100">Register Now</a>
+          </div>
+        </div>
+      </div>`).join('');
+}).catch(() => {
+    document.getElementById('home-events').innerHTML =
+        '<div class="col-12 text-muted text-center">Could not load events. Make sure the backend is running.</div>';
+});
+</script>
+</body>
+</html>

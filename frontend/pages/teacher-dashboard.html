@@ -1,0 +1,516 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Dashboard – EventManager</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="brand"><i class="fa fa-chalkboard-teacher me-2"></i>Teacher Panel</div>
+    <a href="#" class="active" onclick="nav('events')"><i class="fa fa-calendar"></i> Manage Events</a>
+    <a href="#" onclick="nav('registrations')"><i class="fa fa-list-check"></i> Registrations</a>
+    <a href="#" onclick="nav('results')"><i class="fa fa-trophy"></i> Publish Results</a>
+    <a href="#" onclick="nav('students')"><i class="fa fa-users"></i> Students</a>
+    <a href="#" onclick="nav('add-teacher')"><i class="fa fa-user-plus"></i> Add Teacher</a>
+    <a href="#" onclick="nav('settings')"><i class="fa fa-gear"></i> Settings</a>
+    <a href="#" onclick="doLogout()" style="margin-top:auto;border-top:1px solid #334155"><i class="fa fa-right-from-bracket"></i> Logout</a>
+  </aside>
+
+  <main class="main-content">
+    <div id="toast-container"></div>
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div><h4 class="fw-bold mb-0" id="t-welcome">Welcome!</h4><p class="text-muted small mb-0" id="t-dept"></p></div>
+      <span class="badge bg-danger px-3 py-2">Teacher</span>
+    </div>
+
+    <!-- ── Manage Events ─────────────────────────────────── -->
+    <section class="page-section active" id="sec-events">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <h5 class="fw-bold mb-0">Manage Events</h5>
+        <button class="btn btn-primary btn-sm" onclick="openEventModal()"><i class="fa fa-plus me-1"></i>Add Event</button>
+      </div>
+      <div id="t-events-table"></div>
+    </section>
+
+    <!-- ── Registrations ─────────────────────────────────── -->
+    <section class="page-section" id="sec-registrations">
+      <h5 class="fw-bold mb-3">Student Registrations</h5>
+      <div class="d-flex gap-2 mb-3">
+        <select id="reg-filter-event" class="form-select form-select-sm" style="max-width:260px" onchange="loadAllRegistrations()">
+          <option value="">All Events</option>
+        </select>
+        <select id="reg-filter-status" class="form-select form-select-sm" style="max-width:160px" onchange="filterRegistrations()">
+          <option value="">All Status</option>
+          <option value="pending">Pending</option>
+          <option value="approved">Approved</option>
+          <option value="rejected">Rejected</option>
+        </select>
+      </div>
+      <div id="t-reg-table"></div>
+    </section>
+
+    <!-- ── Publish Results ───────────────────────────────── -->
+    <section class="page-section" id="sec-results">
+      <h5 class="fw-bold mb-3">Publish Results</h5>
+      <p class="text-muted small">Select an approved registration and publish results.</p>
+      <div id="t-results-table"></div>
+    </section>
+
+    <!-- ── Students ──────────────────────────────────────── -->
+    <section class="page-section" id="sec-students">
+      <h5 class="fw-bold mb-3">All Students</h5>
+      <div id="t-students-table"></div>
+    </section>
+
+    <!-- ── Add Teacher ───────────────────────────────────── -->
+    <section class="page-section" id="sec-add-teacher">
+      <div class="row"><div class="col-md-6">
+        <div class="card p-4">
+          <h5 class="fw-bold mb-3">Add New Teacher</h5>
+          <div id="at-alert" class="alert d-none"></div>
+          <div class="row g-2 mb-2">
+            <div class="col-6"><label class="form-label small fw-semibold">First Name</label><input type="text" id="at-first" class="form-control"></div>
+            <div class="col-6"><label class="form-label small fw-semibold">Last Name</label><input type="text" id="at-last" class="form-control"></div>
+          </div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Username</label><input type="text" id="at-user" class="form-control"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" id="at-email" class="form-control"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Phone</label><input type="text" id="at-phone" class="form-control"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Department</label><input type="text" id="at-dept" class="form-control"></div>
+          <div class="mb-3"><label class="form-label small fw-semibold">Password</label><input type="password" id="at-pass" class="form-control"></div>
+          <button class="btn btn-success" onclick="addTeacher()">Create Teacher Account</button>
+        </div>
+      </div></div>
+    </section>
+
+    <!-- ── Settings ──────────────────────────────────────── -->
+    <section class="page-section" id="sec-settings">
+      <div class="row"><div class="col-md-6">
+        <div class="card p-4">
+          <h5 class="fw-bold mb-3">Change Password</h5>
+          <div id="spw-alert" class="alert d-none"></div>
+          <div class="mb-2"><label class="form-label small fw-semibold">Current Password</label><input type="password" id="spw-old" class="form-control"></div>
+          <div class="mb-3"><label class="form-label small fw-semibold">New Password</label><input type="password" id="spw-new" class="form-control"></div>
+          <button class="btn btn-warning" onclick="changePassword()">Update Password</button>
+        </div>
+      </div></div>
+    </section>
+  </main>
+</div>
+
+<!-- Event Modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title fw-bold" id="em-title">Add Event</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="em-alert" class="alert d-none"></div>
+        <div class="row g-2">
+          <div class="col-12"><label class="form-label small fw-semibold">Title</label><input type="text" id="em-name" class="form-control"></div>
+          <div class="col-12"><label class="form-label small fw-semibold">Description</label><textarea id="em-desc" class="form-control" rows="3"></textarea></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Date</label><input type="date" id="em-date" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Time</label><input type="time" id="em-time" class="form-control"></div>
+          <div class="col-md-4"><label class="form-label small fw-semibold">Max Students</label><input type="number" id="em-max" class="form-control" value="50"></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Venue</label><input type="text" id="em-venue" class="form-control"></div>
+          <div class="col-md-6"><label class="form-label small fw-semibold">Status</label>
+            <select id="em-status" class="form-select">
+              <option value="upcoming">Upcoming</option>
+              <option value="ongoing">Ongoing</option>
+              <option value="completed">Completed</option>
+            </select>
+          </div>
+        </div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="saveEvent()">Save Event</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Approve/Reject Note Modal -->
+<div class="modal fade" id="noteModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title" id="note-title">Add Note</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body"><textarea id="note-text" class="form-control" rows="3" placeholder="Optional note…"></textarea></div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn" id="note-confirm" onclick="confirmAction()">Confirm</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Result Modal -->
+<div class="modal fade" id="resultModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Publish Result</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div id="res-alert" class="alert d-none"></div>
+      <p class="text-muted small">Student: <strong id="res-student"></strong> | Event: <strong id="res-event"></strong></p>
+      <div class="mb-2"><label class="form-label small fw-semibold">Position</label><input type="text" id="res-pos" class="form-control" placeholder="e.g. 1st Place, Participant"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Score</label><input type="text" id="res-score" class="form-control" placeholder="e.g. 95/100"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Remarks</label><textarea id="res-remarks" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-success" onclick="saveResult()">Publish</button>
+    </div>
+  </div></div>
+</div>
+
+<!-- Schedule Modal -->
+<div class="modal fade" id="schedModal" tabindex="-1">
+  <div class="modal-dialog"><div class="modal-content">
+    <div class="modal-header"><h5 class="modal-title fw-bold">Add Schedule Item</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+    <div class="modal-body">
+      <div class="mb-2"><label class="form-label small fw-semibold">Title</label><input type="text" id="sc-title" class="form-control"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Start</label><input type="datetime-local" id="sc-start" class="form-control"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">End</label><input type="datetime-local" id="sc-end" class="form-control"></div>
+      <div class="mb-2"><label class="form-label small fw-semibold">Description</label><textarea id="sc-desc" class="form-control" rows="2"></textarea></div>
+    </div>
+    <div class="modal-footer">
+      <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+      <button class="btn btn-primary" onclick="saveSchedule()">Add</button>
+    </div>
+  </div></div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="../js/api.js"></script>
+<script>
+let currentUser = getUser();
+if (!currentUser || currentUser.role !== 'teacher') redirect('teacher-login.html');
+
+document.getElementById('t-welcome').textContent = `Welcome, ${currentUser.first_name || currentUser.username}!`;
+document.getElementById('t-dept').textContent = currentUser.department || '';
+
+const eventModal   = new bootstrap.Modal(document.getElementById('eventModal'));
+const noteModal    = new bootstrap.Modal(document.getElementById('noteModal'));
+const resultModal  = new bootstrap.Modal(document.getElementById('resultModal'));
+const schedModal   = new bootstrap.Modal(document.getElementById('schedModal'));
+
+let editingEventId = null;
+let pendingAction  = null;   // {type, id}
+let pendingResultId = null;
+let pendingSchedEventId = null;
+let allRegsCache = [];
+
+function toast(msg, type='info') {
+    const d = document.createElement('div');
+    d.className = `toast-msg toast-${type}`;
+    d.textContent = msg;
+    document.getElementById('toast-container').appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+}
+
+function nav(name) {
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+    document.getElementById('sec-' + name).classList.add('active');
+    if (name === 'events')         loadEvents();
+    if (name === 'registrations')  { loadEventsForFilter(); loadAllRegistrations(); }
+    if (name === 'results')        loadResultsSection();
+    if (name === 'students')       loadStudents();
+}
+
+// ── Events ──────────────────────────────────────────────
+async function loadEvents() {
+    const box = document.getElementById('t-events-table');
+    box.innerHTML = '<div class="text-muted py-3 text-center"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const events = await api.getEvents();
+        box.innerHTML = `<div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Title</th><th>Date</th><th>Venue</th><th>Status</th><th>Reg</th><th>Actions</th></tr></thead>
+          <tbody>${events.map(e => `<tr>
+            <td><strong>${e.title}</strong></td>
+            <td>${e.date}</td>
+            <td>${e.venue}</td>
+            <td><span class="badge badge-${e.status}">${e.status}</span></td>
+            <td>${e.registered_count}/${e.max_students}</td>
+            <td>
+              <button class="btn btn-sm btn-outline-primary me-1" onclick="openEventModal(${e.id})">Edit</button>
+              <button class="btn btn-sm btn-outline-secondary me-1" onclick="openSchedModal(${e.id})">Schedule</button>
+              <button class="btn btn-sm btn-outline-danger" onclick="deleteEvent(${e.id})">Delete</button>
+            </td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+function openEventModal(id = null) {
+    editingEventId = id;
+    document.getElementById('em-title').textContent = id ? 'Edit Event' : 'Add Event';
+    document.getElementById('em-alert').classList.add('d-none');
+    if (id) {
+        api.getEvent(id).then(e => {
+            document.getElementById('em-name').value   = e.title;
+            document.getElementById('em-desc').value   = e.description;
+            document.getElementById('em-date').value   = e.date;
+            document.getElementById('em-time').value   = e.time;
+            document.getElementById('em-max').value    = e.max_students;
+            document.getElementById('em-venue').value  = e.venue;
+            document.getElementById('em-status').value = e.status;
+        });
+    } else {
+        ['em-name','em-desc','em-date','em-time','em-venue'].forEach(id => document.getElementById(id).value = '');
+        document.getElementById('em-max').value = 50;
+        document.getElementById('em-status').value = 'upcoming';
+    }
+    eventModal.show();
+}
+
+async function saveEvent() {
+    const data = {
+        title: document.getElementById('em-name').value.trim(),
+        description: document.getElementById('em-desc').value.trim(),
+        date: document.getElementById('em-date').value,
+        time: document.getElementById('em-time').value,
+        venue: document.getElementById('em-venue').value.trim(),
+        max_students: parseInt(document.getElementById('em-max').value),
+        status: document.getElementById('em-status').value,
+    };
+    try {
+        if (editingEventId) await api.updateEvent(editingEventId, data);
+        else await api.createEvent(data);
+        eventModal.hide();
+        toast(editingEventId ? 'Event updated!' : 'Event created!', 'success');
+        loadEvents();
+    } catch(e) {
+        const a = document.getElementById('em-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+async function deleteEvent(id) {
+    if (!confirm('Delete this event? All registrations will be removed.')) return;
+    await api.deleteEvent(id).catch(e => toast(e.message,'error'));
+    toast('Event deleted.','success');
+    loadEvents();
+}
+
+// ── Schedules ────────────────────────────────────────────
+function openSchedModal(eventId) {
+    pendingSchedEventId = eventId;
+    schedModal.show();
+}
+async function saveSchedule() {
+    const data = {
+        title: document.getElementById('sc-title').value.trim(),
+        start_time: document.getElementById('sc-start').value,
+        end_time:   document.getElementById('sc-end').value,
+        description: document.getElementById('sc-desc').value.trim(),
+    };
+    try {
+        await api.addSchedule(pendingSchedEventId, data);
+        schedModal.hide();
+        toast('Schedule item added!','success');
+    } catch(e) { toast(e.message,'error'); }
+}
+
+// ── Registrations ────────────────────────────────────────
+async function loadEventsForFilter() {
+    const sel = document.getElementById('reg-filter-event');
+    const events = await api.getEvents().catch(() => []);
+    sel.innerHTML = '<option value="">All Events</option>' + events.map(e => `<option value="${e.id}">${e.title}</option>`).join('');
+}
+
+async function loadAllRegistrations() {
+    const box = document.getElementById('t-reg-table');
+    box.innerHTML = '<div class="text-muted py-3 text-center"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    const eventId = document.getElementById('reg-filter-event').value;
+    try {
+        allRegsCache = await api.allRegistrations(eventId);
+        renderRegistrations();
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+function filterRegistrations() { renderRegistrations(); }
+
+function renderRegistrations() {
+    const status = document.getElementById('reg-filter-status').value;
+    const regs   = status ? allRegsCache.filter(r => r.status === status) : allRegsCache;
+    const box    = document.getElementById('t-reg-table');
+    if (!regs.length) { box.innerHTML = '<div class="text-muted text-center py-3">No registrations found.</div>'; return; }
+    box.innerHTML = `<div class="table-responsive"><table class="table align-middle">
+      <thead><tr><th>Student</th><th>Event</th><th>Leader</th><th>Phone</th><th>Status</th><th>Actions</th></tr></thead>
+      <tbody>${regs.map(r => `<tr>
+        <td><strong>${r.student_name}</strong></td>
+        <td>${r.event_title}<br><small class="text-muted">${r.event_date}</small></td>
+        <td>${r.leader_name}</td>
+        <td>${r.phone}</td>
+        <td><span class="badge badge-${r.status}">${r.status}</span>${r.note ? `<br><small class="text-muted">${r.note}</small>` : ''}</td>
+        <td>
+          ${r.status !== 'approved' ? `<button class="btn btn-sm btn-success me-1" onclick="openNoteModal('approve',${r.id})">Approve</button>` : ''}
+          ${r.status !== 'rejected' ? `<button class="btn btn-sm btn-danger" onclick="openNoteModal('reject',${r.id})">Reject</button>` : ''}
+        </td>
+      </tr>`).join('')}</tbody>
+    </table></div>`;
+}
+
+function openNoteModal(type, id) {
+    pendingAction = { type, id };
+    document.getElementById('note-title').textContent = type === 'approve' ? 'Approve Registration' : 'Reject Registration';
+    const btn = document.getElementById('note-confirm');
+    btn.className = `btn ${type === 'approve' ? 'btn-success' : 'btn-danger'}`;
+    btn.textContent = type === 'approve' ? 'Approve' : 'Reject';
+    document.getElementById('note-text').value = '';
+    noteModal.show();
+}
+
+async function confirmAction() {
+    const note = document.getElementById('note-text').value.trim();
+    try {
+        if (pendingAction.type === 'approve') await api.approveRegistration(pendingAction.id, note);
+        else                                   await api.rejectRegistration(pendingAction.id, note);
+        noteModal.hide();
+        toast(`Registration ${pendingAction.type}d!`, 'success');
+        loadAllRegistrations();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Results ──────────────────────────────────────────────
+async function loadResultsSection() {
+    const box = document.getElementById('t-results-table');
+    box.innerHTML = '<div class="text-muted py-3 text-center"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const regs = (await api.allRegistrations()).filter(r => r.status === 'approved');
+        if (!regs.length) { box.innerHTML = '<div class="text-muted text-center py-3">No approved registrations yet.</div>'; return; }
+        box.innerHTML = `<div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Student</th><th>Event</th><th>Leader</th><th>Result</th><th>Action</th></tr></thead>
+          <tbody>${regs.map(r => `<tr>
+            <td><strong>${r.student_name}</strong></td>
+            <td>${r.event_title}</td>
+            <td>${r.leader_name}</td>
+            <td>${r.result ? `<span class="badge bg-success">Published</span> ${r.result.position}` : '<span class="badge bg-secondary">Not yet</span>'}</td>
+            <td><button class="btn btn-sm btn-primary" onclick="openResultModal(${r.id},'${r.student_name}','${r.event_title}',${JSON.stringify(r.result)})">
+              ${r.result ? 'Update' : 'Publish'}
+            </button></td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+function openResultModal(regId, student, event, result) {
+    pendingResultId = regId;
+    document.getElementById('res-student').textContent = student;
+    document.getElementById('res-event').textContent   = event;
+    document.getElementById('res-pos').value     = result?.position || '';
+    document.getElementById('res-score').value   = result?.score    || '';
+    document.getElementById('res-remarks').value = result?.remarks  || '';
+    document.getElementById('res-alert').classList.add('d-none');
+    resultModal.show();
+}
+
+async function saveResult() {
+    const data = {
+        position: document.getElementById('res-pos').value.trim(),
+        score:    document.getElementById('res-score').value.trim(),
+        remarks:  document.getElementById('res-remarks').value.trim(),
+    };
+    try {
+        await api.publishResult(pendingResultId, data);
+        resultModal.hide();
+        toast('Result published!', 'success');
+        loadResultsSection();
+    } catch(e) {
+        const a = document.getElementById('res-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+// ── Students ─────────────────────────────────────────────
+async function loadStudents() {
+    const box = document.getElementById('t-students-table');
+    box.innerHTML = '<div class="text-muted py-3 text-center"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const students = await api.listStudents();
+        if (!students.length) { box.innerHTML = '<div class="text-muted text-center py-3">No students registered yet.</div>'; return; }
+        box.innerHTML = `<div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Name</th><th>Username</th><th>Phone</th><th>Dept</th><th>Status</th><th>Action</th></tr></thead>
+          <tbody>${students.map(s => `<tr>
+            <td><strong>${s.first_name} ${s.last_name}</strong></td>
+            <td>${s.username}</td>
+            <td>${s.phone || '—'}</td>
+            <td>${s.department || '—'}</td>
+            <td>${s.is_blocked ? '<span class="badge bg-danger">Blocked</span>' : '<span class="badge bg-success">Active</span>'}</td>
+            <td>${s.is_blocked
+              ? `<button class="btn btn-sm btn-outline-success" onclick="toggleBlock(${s.id},false,'${s.username}')">Unblock</button>`
+              : `<button class="btn btn-sm btn-outline-danger" onclick="toggleBlock(${s.id},true,'${s.username}')">Block</button>`
+            }</td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+async function toggleBlock(id, block, username) {
+    if (!confirm(`${block ? 'Block' : 'Unblock'} ${username}?`)) return;
+    try {
+        if (block) await api.blockStudent(id);
+        else       await api.unblockStudent(id);
+        toast(`${username} ${block ? 'blocked' : 'unblocked'}.`, 'success');
+        loadStudents();
+    } catch(e) { toast(e.message, 'error'); }
+}
+
+// ── Add Teacher ───────────────────────────────────────────
+async function addTeacher() {
+    const data = {
+        username:   document.getElementById('at-user').value.trim(),
+        password:   document.getElementById('at-pass').value,
+        first_name: document.getElementById('at-first').value.trim(),
+        last_name:  document.getElementById('at-last').value.trim(),
+        email:      document.getElementById('at-email').value.trim(),
+        phone:      document.getElementById('at-phone').value.trim(),
+        department: document.getElementById('at-dept').value.trim(),
+    };
+    try {
+        await api.addTeacher(data);
+        toast('Teacher account created!', 'success');
+        ['at-user','at-pass','at-first','at-last','at-email','at-phone','at-dept'].forEach(id => document.getElementById(id).value = '');
+    } catch(e) {
+        const a = document.getElementById('at-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+// ── Change Password ───────────────────────────────────────
+async function changePassword() {
+    const old_password = document.getElementById('spw-old').value;
+    const new_password = document.getElementById('spw-new').value;
+    try {
+        await api.changePassword(old_password, new_password);
+        toast('Password changed!', 'success');
+        document.getElementById('spw-old').value = '';
+        document.getElementById('spw-new').value = '';
+    } catch(e) {
+        const a = document.getElementById('spw-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+async function doLogout() {
+    await api.logout().catch(() => {});
+    clearUser();
+    redirect('teacher-login.html');
+}
+
+// Sidebar active state
+document.querySelectorAll('.sidebar a[onclick]').forEach(a => {
+    a.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelectorAll('.sidebar a').forEach(x => x.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+
+loadEvents();
+</script>
+</body>
+</html>

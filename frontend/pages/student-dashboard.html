@@ -1,0 +1,295 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Student Dashboard – EventManager</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body>
+<div class="dashboard-layout">
+
+  <!-- ── Sidebar ─────────────────────────────────────────── -->
+  <aside class="sidebar">
+    <div class="brand"><i class="fa fa-calendar-star me-2"></i>EventManager</div>
+    <a href="#" class="active" onclick="showPage('events','this')"><i class="fa fa-calendar"></i> Events</a>
+    <a href="#" onclick="showPage('my-registrations','this')"><i class="fa fa-list-check"></i> My Registrations</a>
+    <a href="#" onclick="showPage('results','this')"><i class="fa fa-trophy"></i> My Results</a>
+    <a href="#" onclick="showPage('profile','this')"><i class="fa fa-user-pen"></i> Edit Profile</a>
+    <a href="#" onclick="doLogout()" style="margin-top:auto;border-top:1px solid #334155"><i class="fa fa-right-from-bracket"></i> Logout</a>
+  </aside>
+
+  <!-- ── Main ────────────────────────────────────────────── -->
+  <main class="main-content">
+    <div id="toast-container"></div>
+
+    <!-- Welcome bar -->
+    <div class="d-flex justify-content-between align-items-center mb-4">
+      <div><h4 class="fw-bold mb-0" id="welcome-name">Welcome!</h4><p class="text-muted small mb-0" id="welcome-dept"></p></div>
+      <div class="d-flex gap-2">
+        <span class="badge bg-primary" id="welcome-role">Student</span>
+      </div>
+    </div>
+
+    <!-- ── Events list ─────────────────────────────────── -->
+    <section class="page-section active" id="sec-events">
+      <h5 class="fw-bold mb-3">All Events</h5>
+      <div id="s-events-grid" class="row g-3"></div>
+    </section>
+
+    <!-- ── My Registrations ────────────────────────────── -->
+    <section class="page-section" id="sec-my-registrations">
+      <h5 class="fw-bold mb-3">My Registrations</h5>
+      <div id="my-reg-container"></div>
+    </section>
+
+    <!-- ── Results ─────────────────────────────────────── -->
+    <section class="page-section" id="sec-results">
+      <h5 class="fw-bold mb-3">My Results</h5>
+      <div id="results-container"></div>
+    </section>
+
+    <!-- ── Profile ─────────────────────────────────────── -->
+    <section class="page-section" id="sec-profile">
+      <div class="row">
+        <div class="col-md-6">
+          <div class="card p-4 mb-4">
+            <h5 class="fw-bold mb-3">Edit Profile</h5>
+            <div id="profile-alert" class="alert d-none"></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">First Name</label><input type="text" id="p-first" class="form-control"></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">Last Name</label><input type="text" id="p-last" class="form-control"></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">Email</label><input type="email" id="p-email" class="form-control"></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">Phone</label><input type="text" id="p-phone" class="form-control"></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">Department</label><input type="text" id="p-dept" class="form-control"></div>
+            <button class="btn btn-primary" onclick="saveProfile()">Save Changes</button>
+          </div>
+        </div>
+        <div class="col-md-6">
+          <div class="card p-4">
+            <h5 class="fw-bold mb-3">Change Password</h5>
+            <div id="pw-alert" class="alert d-none"></div>
+            <div class="mb-2"><label class="form-label small fw-semibold">Current Password</label><input type="password" id="pw-old" class="form-control"></div>
+            <div class="mb-3"><label class="form-label small fw-semibold">New Password</label><input type="password" id="pw-new" class="form-control"></div>
+            <button class="btn btn-warning" onclick="changePassword()">Change Password</button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+</div>
+
+<!-- Register Modal -->
+<div class="modal fade" id="registerModal" tabindex="-1">
+  <div class="modal-dialog">
+    <div class="modal-content">
+      <div class="modal-header"><h5 class="modal-title fw-bold">Register for Event</h5><button class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="reg-modal-alert" class="alert d-none"></div>
+        <p class="text-muted small">Event: <strong id="reg-event-name"></strong></p>
+        <div class="mb-2"><label class="form-label small fw-semibold">Leader Name</label><input type="text" id="reg-leader" class="form-control" placeholder="Your name or team leader name"></div>
+        <div class="mb-2"><label class="form-label small fw-semibold">Phone Number</label><input type="text" id="reg-phone" class="form-control"></div>
+      </div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Cancel</button>
+        <button class="btn btn-primary" onclick="submitRegistration()">Submit Registration</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="../js/api.js"></script>
+<script>
+// Auth guard
+let currentUser = getUser();
+if (!currentUser || currentUser.role !== 'student') redirect('student-login.html');
+
+let selectedEventId = null;
+const regModal = new bootstrap.Modal(document.getElementById('registerModal'));
+
+function toast(msg, type='info') {
+    const d = document.createElement('div');
+    d.className = `toast-msg toast-${type}`;
+    d.textContent = msg;
+    document.getElementById('toast-container').appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+}
+
+function showPage(name, el) {
+    document.querySelectorAll('.page-section').forEach(s => s.classList.remove('active'));
+    document.querySelectorAll('.sidebar a').forEach(a => a.classList.remove('active'));
+    document.getElementById('sec-' + name).classList.add('active');
+    if (el && el !== 'this') el.classList.add('active');
+    // Load data on demand
+    if (name === 'my-registrations') loadMyRegistrations();
+    if (name === 'results') loadResults();
+    if (name === 'profile') loadProfile();
+}
+
+// Welcome bar
+document.getElementById('welcome-name').textContent = `Welcome, ${currentUser.first_name || currentUser.username}!`;
+document.getElementById('welcome-dept').textContent = currentUser.department || '';
+
+// ── Events ──────────────────────────────────────────────
+async function loadEvents() {
+    const box = document.getElementById('s-events-grid');
+    box.innerHTML = '<div class="col-12 text-center text-muted py-4"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const [events, myRegs] = await Promise.all([api.getEvents(), api.myRegistrations()]);
+        const registeredIds = new Set(myRegs.map(r => r.event));
+        box.innerHTML = events.map(e => {
+            const alreadyReg = registeredIds.has(e.id);
+            return `<div class="col-md-6 col-lg-4">
+              <div class="card event-card h-100">
+                <div class="card-body">
+                  <span class="badge badge-${e.status} rounded-pill mb-2">${e.status}</span>
+                  <h6 class="card-title">${e.title}</h6>
+                  <div class="meta mb-2">
+                    <span><i class="fa fa-calendar me-1"></i>${e.date}</span>
+                    <span><i class="fa fa-location-dot me-1"></i>${e.venue}</span>
+                  </div>
+                  <p class="small text-muted">${e.description.substring(0,100)}…</p>
+                </div>
+                <div class="card-footer bg-white border-0">
+                  ${alreadyReg
+                    ? `<button class="btn btn-sm btn-success w-100" disabled><i class="fa fa-check me-1"></i>Registered</button>`
+                    : e.status === 'upcoming' || e.status === 'ongoing'
+                      ? `<button class="btn btn-sm btn-primary w-100" onclick="openRegModal(${e.id},'${e.title}')">Register</button>`
+                      : `<button class="btn btn-sm btn-secondary w-100" disabled>Closed</button>`
+                  }
+                </div>
+              </div>
+            </div>`;
+        }).join('') || '<div class="col-12 text-muted text-center">No events yet.</div>';
+    } catch(e) { box.innerHTML = `<div class="col-12 text-danger">Error: ${e.message}</div>`; }
+}
+
+function openRegModal(id, name) {
+    selectedEventId = id;
+    document.getElementById('reg-event-name').textContent = name;
+    document.getElementById('reg-leader').value = currentUser.first_name + ' ' + currentUser.last_name;
+    document.getElementById('reg-phone').value = currentUser.phone || '';
+    document.getElementById('reg-modal-alert').classList.add('d-none');
+    regModal.show();
+}
+
+async function submitRegistration() {
+    const leader_name = document.getElementById('reg-leader').value.trim();
+    const phone       = document.getElementById('reg-phone').value.trim();
+    if (!leader_name || !phone) { toast('Fill all fields.','error'); return; }
+    try {
+        await api.registerForEvent(selectedEventId, { leader_name, phone });
+        regModal.hide();
+        toast('Registration submitted! Waiting for approval.','success');
+        loadEvents();
+    } catch(e) {
+        const a = document.getElementById('reg-modal-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+// ── My Registrations ────────────────────────────────────
+async function loadMyRegistrations() {
+    const box = document.getElementById('my-reg-container');
+    box.innerHTML = '<div class="text-muted text-center py-4"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const regs = await api.myRegistrations();
+        if (!regs.length) { box.innerHTML = '<div class="text-muted text-center py-4">No registrations yet.</div>'; return; }
+        box.innerHTML = `<div class="table-responsive"><table class="table table-hover align-middle">
+          <thead><tr><th>Event</th><th>Date</th><th>Leader</th><th>Status</th><th>Note</th></tr></thead>
+          <tbody>${regs.map(r => `<tr>
+            <td><strong>${r.event_title}</strong><br><small class="text-muted">${r.event_venue}</small></td>
+            <td>${r.event_date}</td>
+            <td>${r.leader_name}<br><small class="text-muted">${r.phone}</small></td>
+            <td><span class="badge badge-${r.status} px-3">${r.status}</span></td>
+            <td><small>${r.note || '—'}</small></td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+// ── Results ─────────────────────────────────────────────
+async function loadResults() {
+    const box = document.getElementById('results-container');
+    box.innerHTML = '<div class="text-muted text-center py-4"><i class="fa fa-spinner fa-spin me-2"></i>Loading…</div>';
+    try {
+        const regs = await api.myRegistrations();
+        const withResults = regs.filter(r => r.result);
+        if (!withResults.length) { box.innerHTML = '<div class="text-muted text-center py-4">No results published yet.</div>'; return; }
+        box.innerHTML = `<div class="table-responsive"><table class="table align-middle">
+          <thead><tr><th>Event</th><th>Position</th><th>Score</th><th>Remarks</th><th>Date</th></tr></thead>
+          <tbody>${withResults.map(r => `<tr>
+            <td><strong>${r.event_title}</strong></td>
+            <td>${r.result.position || '—'}</td>
+            <td>${r.result.score || '—'}</td>
+            <td>${r.result.remarks || '—'}</td>
+            <td><small>${new Date(r.result.published_at).toLocaleDateString()}</small></td>
+          </tr>`).join('')}</tbody>
+        </table></div>`;
+    } catch(e) { box.innerHTML = `<div class="text-danger">Error: ${e.message}</div>`; }
+}
+
+// ── Profile ─────────────────────────────────────────────
+function loadProfile() {
+    document.getElementById('p-first').value  = currentUser.first_name || '';
+    document.getElementById('p-last').value   = currentUser.last_name  || '';
+    document.getElementById('p-email').value  = currentUser.email      || '';
+    document.getElementById('p-phone').value  = currentUser.phone      || '';
+    document.getElementById('p-dept').value   = currentUser.department || '';
+}
+
+async function saveProfile() {
+    const data = {
+        first_name: document.getElementById('p-first').value.trim(),
+        last_name:  document.getElementById('p-last').value.trim(),
+        email:      document.getElementById('p-email').value.trim(),
+        phone:      document.getElementById('p-phone').value.trim(),
+        department: document.getElementById('p-dept').value.trim(),
+    };
+    try {
+        const updated = await api.updateMe(data);
+        saveUser({ ...currentUser, ...updated });
+        currentUser = getUser();
+        toast('Profile updated!', 'success');
+    } catch(e) {
+        const a = document.getElementById('profile-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+async function changePassword() {
+    const old_password = document.getElementById('pw-old').value;
+    const new_password = document.getElementById('pw-new').value;
+    if (!old_password || !new_password) { toast('Fill both password fields.','error'); return; }
+    try {
+        await api.changePassword(old_password, new_password);
+        toast('Password changed successfully!', 'success');
+        document.getElementById('pw-old').value = '';
+        document.getElementById('pw-new').value = '';
+    } catch(e) {
+        const a = document.getElementById('pw-alert');
+        a.className = 'alert alert-danger'; a.textContent = e.message; a.classList.remove('d-none');
+    }
+}
+
+async function doLogout() {
+    await api.logout().catch(() => {});
+    clearUser();
+    redirect('student-login.html');
+}
+
+// Sidebar click handler (cannot pass `this` directly via onclick in sidebar links)
+document.querySelectorAll('.sidebar a[onclick]').forEach(a => {
+    a.addEventListener('click', function(e) {
+        e.preventDefault();
+        document.querySelectorAll('.sidebar a').forEach(x => x.classList.remove('active'));
+        this.classList.add('active');
+    });
+});
+
+loadEvents();
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Django==6.0.5
+djangorestframework==3.16.1
+django-cors-headers==4.8.0
+django-filter==25.1
+mysqlclient==2.2.7
+Pillow==11.3.0
+PyMySQL==1.1.2
+djangorestframework-simplejwt==2.8.0

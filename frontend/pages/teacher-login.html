@@ -1,0 +1,75 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Teacher Login – EventManager</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="../css/style.css">
+</head>
+<body class="d-flex align-items-center" style="min-height:100vh;background:#1e293b">
+<div class="container" style="max-width:420px">
+  <div class="text-center mb-4">
+    <span class="text-white fw-bold fs-4"><i class="fa fa-chalkboard-teacher me-2"></i>EventManager</span>
+    <p class="text-white-50 small mt-1">Teacher Portal</p>
+  </div>
+  <div class="card p-4">
+    <h4 class="fw-bold mb-1">Teacher Login</h4>
+    <p class="text-muted small mb-4">Access your management dashboard.</p>
+    <div id="alert" class="alert d-none"></div>
+    <div class="mb-3">
+      <label class="form-label fw-semibold">Username</label>
+      <input type="text" id="username" class="form-control" placeholder="teacher1">
+    </div>
+    <div class="mb-4">
+      <label class="form-label fw-semibold">Password</label>
+      <input type="password" id="password" class="form-control">
+    </div>
+    <button class="btn btn-primary w-100" onclick="doLogin()">
+      <span id="spinner" class="spinner-border spinner-border-sm me-2 d-none"></span>Login
+    </button>
+    <hr>
+    <p class="text-center small text-muted mb-0">
+      <a href="../index.html" class="text-decoration-none"><i class="fa fa-arrow-left me-1"></i>Back to Home</a>
+    </p>
+  </div>
+  <p class="text-center text-white-50 small mt-3">
+    Default credentials: <strong class="text-white">teacher1</strong> / <strong class="text-white">teacher123</strong>
+  </p>
+</div>
+<div id="toast-container"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="../js/api.js"></script>
+<script>
+const me = getUser();
+if (me && me.role === 'teacher') redirect('teacher-dashboard.html');
+
+async function doLogin() {
+    const username = document.getElementById('username').value.trim();
+    const password = document.getElementById('password').value;
+    document.getElementById('spinner').classList.remove('d-none');
+    try {
+      const user = await api.login(username, password);
+      if (user.role !== 'teacher') {
+        const a = document.getElementById('alert');
+        a.className = 'alert alert-danger';
+        a.textContent = 'This login is for teachers only. Use the student login.';
+        a.classList.remove('d-none');
+        return;
+      }
+      saveUser(user);
+      redirect('teacher-dashboard.html');
+    } catch(e) {
+        const a = document.getElementById('alert');
+        a.className = 'alert alert-danger';
+        a.textContent = e.message;
+        a.classList.remove('d-none');
+    } finally {
+        document.getElementById('spinner').classList.add('d-none');
+    }
+}
+document.getElementById('password').addEventListener('keyup', e => { if(e.key==='Enter') doLogin(); });
+</script>
+</body>
+</html>

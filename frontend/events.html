@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Events – EventManager</title>
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/css/bootstrap.min.css">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+<nav class="navbar navbar-expand-lg navbar-dark bg-primary sticky-top">
+  <div class="container">
+    <a class="navbar-brand" href="index.html"><i class="fa fa-calendar-star me-2"></i>EventManager</a>
+    <div class="collapse navbar-collapse">
+      <ul class="navbar-nav ms-auto gap-1">
+        <li class="nav-item"><a class="nav-link" href="index.html">Home</a></li>
+        <li class="nav-item"><a class="nav-link active" href="events.html">Events</a></li>
+        <li class="nav-item"><a class="nav-link btn btn-outline-light px-3 ms-1" href="pages/student-login.html">Student Login</a></li>
+        <li class="nav-item"><a class="nav-link btn btn-light text-primary px-3 ms-1" href="pages/teacher-login.html">Teacher Login</a></li>
+      </ul>
+    </div>
+  </div>
+</nav>
+
+<div class="container py-5">
+  <h2 class="fw-bold mb-1">All Events</h2>
+  <p class="text-muted mb-4">Browse and apply for college events.</p>
+
+  <!-- Filter bar -->
+  <div class="d-flex gap-2 mb-4 flex-wrap">
+    <button class="btn btn-sm btn-primary filter-btn active" data-filter="all">All</button>
+    <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="upcoming">Upcoming</button>
+    <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="ongoing">Ongoing</button>
+    <button class="btn btn-sm btn-outline-secondary filter-btn" data-filter="completed">Completed</button>
+  </div>
+
+  <div id="events-grid" class="row g-4">
+    <div class="col-12 text-center text-muted py-5"><i class="fa fa-spinner fa-spin me-2"></i>Loading events…</div>
+  </div>
+</div>
+
+<!-- Event detail modal -->
+<div class="modal fade" id="eventModal" tabindex="-1">
+  <div class="modal-dialog modal-lg">
+    <div class="modal-content">
+      <div class="modal-header">
+        <h5 class="modal-title fw-bold" id="modalTitle"></h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="modalBody"></div>
+      <div class="modal-footer">
+        <button class="btn btn-secondary" data-bs-dismiss="modal">Close</button>
+        <a href="pages/student-login.html" class="btn btn-primary">Login to Register</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+<div id="toast-container"></div>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/bootstrap/5.3.2/js/bootstrap.bundle.min.js"></script>
+<script src="js/api.js"></script>
+<script>
+let allEvents = [];
+const grid = document.getElementById('events-grid');
+const modal = new bootstrap.Modal(document.getElementById('eventModal'));
+
+function toast(msg, type='info') {
+    const d = document.createElement('div');
+    d.className = `toast-msg toast-${type}`;
+    d.textContent = msg;
+    document.getElementById('toast-container').appendChild(d);
+    setTimeout(() => d.remove(), 3500);
+}
+
+function renderEvents(events) {
+    if (!events.length) { grid.innerHTML = '<div class="col-12 text-muted text-center py-5">No events found.</div>'; return; }
+    grid.innerHTML = events.map(e => `
+      <div class="col-md-6 col-lg-4">
+        <div class="card event-card h-100">
+          <div class="card-body">
+            <span class="badge badge-${e.status} rounded-pill mb-2 px-3">${e.status}</span>
+            <h5 class="card-title mt-1">${e.title}</h5>
+            <div class="meta mb-2">
+              <span><i class="fa fa-calendar me-1"></i>${e.date}</span>
+              <span><i class="fa fa-clock me-1"></i>${e.time}</span><br>
+              <span><i class="fa fa-location-dot me-1"></i>${e.venue}</span>
+              <span><i class="fa fa-users me-1"></i>${e.registered_count}/${e.max_students}</span>
+            </div>
+            <p class="text-muted small">${e.description.substring(0,120)}…</p>
+          </div>
+          <div class="card-footer bg-white border-0">
+            <button class="btn btn-sm btn-outline-primary w-100" onclick="showDetail(${e.id})">View Details</button>
+          </div>
+        </div>
+      </div>`).join('');
+}
+
+async function showDetail(id) {
+    const e = allEvents.find(x => x.id === id);
+    if (!e) return;
+    document.getElementById('modalTitle').textContent = e.title;
+    document.getElementById('modalBody').innerHTML = `
+      <p>${e.description}</p>
+      <table class="table table-sm">
+        <tr><th>Date</th><td>${e.date}</td></tr>
+        <tr><th>Time</th><td>${e.time}</td></tr>
+        <tr><th>Venue</th><td>${e.venue}</td></tr>
+        <tr><th>Status</th><td><span class="badge badge-${e.status}">${e.status}</span></td></tr>
+        <tr><th>Registered</th><td>${e.registered_count} / ${e.max_students}</td></tr>
+        <tr><th>Organised by</th><td>${e.created_by_name}</td></tr>
+      </table>
+      ${e.schedules.length ? `<h6 class="fw-bold mt-3">Schedule</h6>
+        <ul class="list-group list-group-flush">${e.schedules.map(s=>`
+          <li class="list-group-item px-0">
+            <strong>${s.title}</strong><br>
+            <small class="text-muted">${new Date(s.start_time).toLocaleString()} – ${new Date(s.end_time).toLocaleString()}</small>
+            ${s.description ? `<p class="small mb-0">${s.description}</p>` : ''}
+          </li>`).join('')}</ul>` : ''}`;
+    modal.show();
+}
+
+// Filters
+document.querySelectorAll('.filter-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+        document.querySelectorAll('.filter-btn').forEach(b => b.classList.remove('active','btn-primary'));
+        document.querySelectorAll('.filter-btn').forEach(b => { if(!b.classList.contains('active')) b.classList.add('btn-outline-secondary'); });
+        this.classList.add('active','btn-primary');
+        this.classList.remove('btn-outline-secondary');
+        const f = this.dataset.filter;
+        renderEvents(f === 'all' ? allEvents : allEvents.filter(e => e.status === f));
+    });
+});
+
+api.getEvents().then(events => {
+    allEvents = events;
+    renderEvents(events);
+}).catch(() => {
+    grid.innerHTML = '<div class="col-12 text-center text-danger py-4">Could not load events. Is the backend running?</div>';
+});
+</script>
+</body>
+</html>

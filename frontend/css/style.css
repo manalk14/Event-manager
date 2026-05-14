@@ -1,0 +1,117 @@
+/* style.css – Event Manager Global Styles */
+
+:root {
+    --primary:   #1a56db;
+    --primary-d: #1444b8;
+    --success:   #057a55;
+    --danger:    #c81e1e;
+    --warning:   #9f580a;
+    --bg:        #f4f7fb;
+    --card-bg:   #ffffff;
+    --text:      #1f2937;
+    --muted:     #6b7280;
+    --border:    #e5e7eb;
+    --radius:    10px;
+    --shadow:    0 2px 12px rgba(0,0,0,.08);
+}
+
+* { box-sizing: border-box; }
+body {
+    background: var(--bg);
+    color: var(--text);
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    margin: 0;
+}
+
+/* ── Navbar ─────────────────────────────────────────────── */
+.navbar { box-shadow: 0 2px 8px rgba(0,0,0,.10); }
+.navbar-brand { font-weight: 700; font-size: 1.3rem; letter-spacing: -.5px; }
+
+/* ── Cards ──────────────────────────────────────────────── */
+.card {
+    border: 1px solid var(--border);
+    border-radius: var(--radius);
+    box-shadow: var(--shadow);
+}
+.card-header { background: #fff; border-bottom: 1px solid var(--border); font-weight: 600; }
+
+/* ── Badges ─────────────────────────────────────────────── */
+.badge-upcoming  { background:#dbeafe; color:#1d4ed8; }
+.badge-ongoing   { background:#fef3c7; color:#92400e; }
+.badge-completed { background:#d1fae5; color:#065f46; }
+.badge-pending   { background:#fef3c7; color:#92400e; }
+.badge-approved  { background:#d1fae5; color:#065f46; }
+.badge-rejected  { background:#fee2e2; color:#991b1b; }
+
+/* ── Alert toast ─────────────────────────────────────────── */
+#toast-container {
+    position: fixed; top: 20px; right: 20px; z-index: 9999;
+}
+.toast-msg {
+    min-width: 260px;
+    padding: 12px 18px;
+    border-radius: 8px;
+    color: #fff;
+    font-size: .93rem;
+    margin-bottom: 8px;
+    box-shadow: 0 4px 16px rgba(0,0,0,.18);
+    animation: slideIn .25s ease;
+}
+.toast-success { background: var(--success); }
+.toast-error   { background: var(--danger);  }
+.toast-info    { background: var(--primary); }
+@keyframes slideIn {
+    from { opacity:0; transform: translateX(40px); }
+    to   { opacity:1; transform: translateX(0); }
+}
+
+/* ── Hero section ────────────────────────────────────────── */
+.hero {
+    background: linear-gradient(135deg, #1a56db 0%, #2563eb 50%, #1d4ed8 100%);
+    color: #fff;
+    padding: 80px 0 60px;
+}
+
+/* ── Sidebar layout for dashboards ──────────────────────── */
+.dashboard-layout { display: flex; min-height: 100vh; }
+.sidebar {
+    width: 240px;
+    background: #1e293b;
+    color: #cbd5e1;
+    flex-shrink: 0;
+    padding-top: 20px;
+}
+.sidebar .brand {
+    padding: 0 20px 20px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    border-bottom: 1px solid #334155;
+    margin-bottom: 10px;
+}
+.sidebar a {
+    display: flex; align-items: center; gap: 10px;
+    padding: 11px 20px;
+    color: #94a3b8;
+    text-decoration: none;
+    font-size: .92rem;
+    transition: background .15s, color .15s;
+}
+.sidebar a:hover, .sidebar a.active {
+    background: #334155; color: #fff;
+}
+.sidebar a i { width: 18px; text-align: center; }
+.main-content { flex: 1; padding: 30px; background: var(--bg); overflow-y: auto; }
+.page-section { display: none; }
+.page-section.active { display: block; }
+
+/* ── Tables ──────────────────────────────────────────────── */
+.table thead th { background: #f8fafc; font-weight: 600; font-size: .86rem; text-transform: uppercase; letter-spacing: .04em; }
+
+/* ── Event cards ─────────────────────────────────────────── */
+.event-card .card-title { font-weight: 700; }
+.event-card .meta span  { font-size: .84rem; color: var(--muted); margin-right: 12px; }
+
+@media (max-width: 768px) {
+    .sidebar { display: none; }
+}
